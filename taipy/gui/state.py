@@ -157,32 +157,43 @@ class State(SimpleNamespace, metaclass=ABCMeta):
     def patch(self, name: str, change: t.Optional[dict] = None, remove: t.Optional[dict] = None):
         """Patch a variable on a client.
 
+        This method allows for efficient partial updates of complex data structures
+        without having to send the entire variable. This is particularly useful for large
+        dictionaries, lists, or nested data structures where only specific elements need
+        to be modified.
+
         The connected client will receive an update of the variable called *name* with the
         provided change and/or remove description.
 
+        For dictionary operations, you can change nested values using the `change` parameter:<br/>
+        `state.patch("data", change={"y": "new_value"})` - change the y value of the data dict<br/>
+        `state.patch("data", change={"a": {"b": "nested_value"}})` - change the a.b value of the data dict<br/>
+        `state.patch("data", remove={"y": None})` - remove the y value of the data dict
+
+        For list operations, you can modify specific indices:<br/>
+        `state.patch("data", change={"y": {4: "new_item"}})` - change the 4th index of the y list<br/>
+        `state.patch("data", change={"y": {4: ["item1", "item2"]}})` - change the 4th and 5th indices of the y list<br/>
+        `state.patch("data", change={"y": {4: [{"b": "updated_value", "c": "other_value"}]}})` - patch objects within a
+        list
+
+        Special list indexing:<br/>
+        `state.patch("data", change={"a": {-1: [1, 2]}})` - insert 2 elements at index 0 of list<br/>
+        `state.patch("data", change={"a": {-10: [1, 2]}})` - insert 2 elements at index 9 of list or append if len(list)
+        < 9<br/>
+        `state.patch("data", change={"a": {1000: [1, 2]}})` - append 2 elements at the end of list if 1000 > len(list)
+
         Arguments:
             name (str): The variable name to update.
-            change (dict, optional): A dictionary describing the changes to apply to the variable.
-                Defaults to None.
-            remove (dict, optional): A dictionary describing the elements to remove from the variable.
-                Defaults to None.
+            change (Optional[dict]): A dictionary describing the changes to apply to the variable.<br/>
+                Keys represent the path to the element to change, values represent the new values.
+            remove (Optional[dict]): A dictionary describing the elements to remove from the variable.<br/>
+                Keys represent the path to the element to remove. Use None as value to remove
+                the entire key.
 
-        TODO: Add examples here.
-        state.patch("data", change={"y": "anything"}) # change the y value of the data dict
-        state.patch("data", change={"a": {"b": "anything"}}) # change the a.b value of the data dict
-        state.patch("data", change={"y": {4: "something"}}) # change the 4th index of the y list
-        state.patch("data", change={"y": {4: ["something", "else"]}}) # change the 4th and 5th indices of the y list
-        state.patch("data", change={"y": {4: [{"b": "patch object in list", "c": "else"}]}})
-            # patch the 4th and 5th indices of the y list which is a list of object
-        state.patch("data", remove={"y": None}) # remove the y value of the data dict
-        state.patch("data", change={"a": {-1: [1,2]}}) # insert 2 elements at index 0 of list
-        state.patch("data", change={"a": {-10: [1,2]}})
-            # insert 2 elements at index 9 of list or append if len(list) < 9
-        state.patch("data", change={"a": {1000: [1,2]}}) # append 2 elements at the end of list if 1000 > len(list)
-
-        Not supported yet:
-        patch dataframe on the back end (the data is patched on the front end)
-        patch sorted data in a table (the wrong data will be patched if the table is sorted)
+        !!! note "Limitations"
+            - DataFrames are patched on the front-end only (the data is patched on the front end)
+            - Patching sorted data in a table may result in incorrect updates (the wrong data will be patched if the
+            table is sorted)
         """
         ...
 
